@@ -20,6 +20,17 @@ let state = {
 };
 
 const canvas = document.getElementById('view');
+// console capture -> on-screen debug overlay
+const dbg = document.createElement('div');
+dbg.id = 'dbg'; dbg.style.cssText = 'position:fixed;top:10px;left:10px;z-index:99999;background:rgba(0,0,0,.85);color:#0f0;font-family:monospace;font-size:11px;padding:8px;max-height:320px;overflow:auto;pointer-events:none;border:1px solid #0f0';
+document.body.appendChild(dbg);
+let _logs = [];
+function _dbg(s){ _logs.push(s); if(_logs.length>24) _logs.shift(); dbg.textContent = _logs.join('\n'); }
+const _origErr = console.error.bind(console); const _origWarn = console.warn.bind(console);
+console.error = (...a)=>{ _origErr(...a); _dbg('ERR: '+a.join(' ')); };
+console.warn = (...a)=>{ _origWarn(...a); _dbg('WRN: '+a.join(' ')); };
+window.onerror = (msg,u,l)=>{ _dbg('JSERR: '+msg); return false; };
+window.onunhandledrejection = (e)=>{ _dbg('REJ: '+String(e.reason)); };
 const hud = document.getElementById('hud');
 const loading = document.getElementById('loading');
 const menu = document.getElementById('menu');
