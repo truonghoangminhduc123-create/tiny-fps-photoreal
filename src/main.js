@@ -106,13 +106,17 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') weapon.reload();
   if (e.code === 'KeyG') { window.__gameDirectRender = !window.__gameDirectRender; toast('DIRECT RENDER ' + window.__gameDirectRender); }
   if (e.code === 'KeyB') {
+    if (scene.getObjectByName('TESTBOX')) scene.remove(scene.getObjectByName('TESTBOX'));
     const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     box.position.copy(camera.position).addScaledVector(fwd, -6).add(new THREE.Vector3(0, 1, 0));
+    box.name = 'TESTBOX';
     scene.add(box);
     renderer.render(scene, camera);
-    setTimeout(() => scene.remove(box), 80);
-    toast('RENDER TEST: RED BOX AT CAMERA');
+    const gl = renderer.getContext();
+    const px = new Uint8Array(4);
+    gl.readPixels(canvas.width / 2, canvas.height / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    toast('TESTBOX + center px rgba(' + px[0] + ',' + px[1] + ',' + px[2] + ',' + px[3] + ') cam(' + camera.position.x.toFixed(1) + ',' + camera.position.y.toFixed(1) + ',' + camera.position.z.toFixed(1) + ')');
   }
   if (e.code === 'KeyF') { weapon.flashlight.visible = !weapon.flashlight.visible; audio.metalClack(0.7); }
   if (['Digit1','Digit2','Digit3'].includes(e.code)) { quality = +e.code.slice(-1); fx.setQuality(quality); toast(`QUALITY ${quality}`); }
