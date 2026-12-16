@@ -105,6 +105,15 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { if (started && !missionEnded) togglePause(); }
   if (e.code === 'KeyR') weapon.reload();
   if (e.code === 'KeyG') { window.__gameDirectRender = !window.__gameDirectRender; toast('DIRECT RENDER ' + window.__gameDirectRender); }
+  if (e.code === 'KeyB') {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    box.position.copy(camera.position).addScaledVector(fwd, -6).add(new THREE.Vector3(0, 1, 0));
+    scene.add(box);
+    renderer.render(scene, camera);
+    setTimeout(() => scene.remove(box), 80);
+    toast('RENDER TEST: RED BOX AT CAMERA');
+  }
   if (e.code === 'KeyF') { weapon.flashlight.visible = !weapon.flashlight.visible; audio.metalClack(0.7); }
   if (['Digit1','Digit2','Digit3'].includes(e.code)) { quality = +e.code.slice(-1); fx.setQuality(quality); toast(`QUALITY ${quality}`); }
 });
@@ -427,6 +436,8 @@ $('deploy').addEventListener('click', () => {
   world.hitObjects = [];
   scene.traverse((o) => { if (o.isMesh && !excluded.has(o) && !o.userData.noHit) world.hitObjects.push(o); });
   startWave(1);
+  const meshCount = scene.children.filter((o) => o.isMesh).length;
+  toast('GEOMETRY LOADED: ' + meshCount + ' meshes');
   lastTime = performance.now() * 0.001;
   animate();
 });
