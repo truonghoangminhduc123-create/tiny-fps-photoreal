@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+<title>BLACKSITE // AEGIS — Tactical Engagement</title>
+<meta name="description" content="A tiny, cinematic photoreal FPS built with Three.js / WebGL2. Physically based materials, IBL lighting, SSAO, bloom, DOF, SMAA and a full AAA-style lighting/post stack." />
+<link rel="stylesheet" href="./style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+  <div id="hud" aria-hidden="true">
+    <div id="crosshair">
+      <span class="ch ch-t"></span><span class="ch ch-r"></span>
+      <span class="ch ch-b"></span><span class="ch ch-l"></span>
+      <span class="ch-dot"></span>
+    </div>
+    <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+    <div id="dmg-vignette"></div>
+    <div id="dmg-dirs"></div>
+    <div id="flash"></div>
+    <div class="hud-panel hud-tl">
+      <div class="tag">OBJECTIVE</div>
+      <div id="objective">INITIALISING</div>
+      <div class="sub" id="objective-sub">BLACKSITE // SUBLEVEL 3</div>
+    </div>
+    <div class="hud-panel hud-tr">
+      <div class="tag">THREAT LEVEL</div>
+      <div id="wave-label">WAVE 1</div>
+      <div class="sub"><span id="hostiles-left">0</span> HOSTILES REMAINING</div>
+    </div>
+    <div class="hud-panel hud-bl">
+      <div class="tag">VITALS</div>
+      <div id="hp-num">100</div>
+      <div class="bar"><span id="hp-bar" style="width:100%"></span></div>
+      <div class="sub" id="armor-line">ARMOR PLATE — <span id="armor-num">50</span></div>
+      <div class="bar thin"><span id="armor-bar" style="width:100%"></span></div>
+    </div>
+    <div class="hud-panel hud-br">
+      <div class="tag">MK7 CARBINE</div>
+      <div id="ammo"><span id="mag">30</span><em>/</em><span id="reserve">180</span></div>
+      <div class="sub" id="fire-mode">AUTO · 5.56</div>
+      <div id="reload-hint" class="hidden">RELOADING</div>
+    </div>
+    <div id="killfeed"></div>
+    <div id="toast"></div>
+  </div>
+  <div id="loading">
+    <div class="load-bg"></div>
+    <div class="load-inner">
+      <div class="brand">
+        <span class="brand-mark">&#9700;&#9702;</span>
+        <div><h1>BLACKSITE</h1><p>AEGIS DEFENSE SYSTEMS // TACTICAL ENGAGEMENT SIM</p></div>
+      </div>
+      <div class="load-bar"><span id="load-fill"></span></div>
+      <div class="load-status" id="load-status">BOOTING RENDER PIPELINE</div>
+    </div>
+  </div>
+  <div id="menu" class="hidden">
+    <div class="menu-bg"></div>
+    <div class="menu-inner">
+      <div class="menu-title"><h1>BLACKSITE</h1><div class="sub">TINY LEVEL &middot; PHOTOREAL &middot; WEBGL2</div></div>
+      <div class="controls">
+        <div><b>WASD</b> MOVE</div><div><b>SHIFT</b> SPRINT</div>
+        <div><b>CTRL</b> CROUCH</div><div><b>SPACE</b> JUMP</div>
+        <div><b>LMB</b> FIRE</div><div><b>RMB</b> AIM</div>
+        <div><b>R</b> RELOAD</div><div><b>F</b> FLASHLIGHT</div>
+        <div><b>ESC</b> PAUSE</div><div><b>1-3</b> QUALITY</div>
+      </div>
+      <div class="quality">
+        <span>QUALITY</span>
+        <button data-q="0">LOW</button><button data-q="1">MEDIUM</button>
+        <button data-q="2">HIGH</button><button data-q="3" class="on">ULTRA</button>
+      </div>
+      <button id="deploy">DEPLOY</button>
+      <div class="fineprint">WASD to move &middot; click DEPLOY to lock pointer &middot; Esc to release</div>
+    </div>
+  </div>
+  <div id="pause" class="hidden">
+    <div class="pause-inner">
+      <h2>PAUSED</h2>
+      <button id="resume">RESUME</button>
+      <button id="restart" class="ghost">RESTART MISSION</button>
+      <div class="fineprint">Rendering continues &middot; simulation frozen</div>
+    </div>
+  </div>
+  <div id="end" class="hidden">
+    <div class="pause-inner">
+      <h2 id="end-title">MISSION COMPLETE</h2>
+      <div class="stats" id="end-stats"></div>
+      <button id="again">RUN AGAIN</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
