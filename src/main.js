@@ -10,7 +10,7 @@ const QUALITY = { 0: { ssao: false, bloom: false, dof: false, smaa: false, shado
                   2: { ssao: true,  bloom: true,  dof: false, smaa: true,  shadow: 1024 },
                   3: { ssao: true,  bloom: true,  dof: true,  smaa: true,  shadow: 2048 } };
 
-let quality = 3;
+let quality = 1;
 let state = {
   hp: 100, maxHp: 100, armor: 0, maxArmor: 0,
   mag: 30, reserve: 180,
