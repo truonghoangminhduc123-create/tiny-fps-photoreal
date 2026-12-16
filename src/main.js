@@ -494,7 +494,8 @@ function animate() {
   camera.add(weapon.group);
   weapon.group.position.set(0.42, -0.34, -0.78);
 
-  fx.render();
+  renderer.setClearColor(0x05070b, 1);
+  renderer.render(scene, camera);
 
   requestAnimationFrame(animate);
 }
