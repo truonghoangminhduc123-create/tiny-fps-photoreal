@@ -81,16 +81,14 @@ function probeRenderer(renderer) {
     pc.position.set(0, 0, 2);
     const pm = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xff2200 }));
     ps.add(pm);
-    const rt = new THREE.WebGLRenderTarget(32, 32);
-    renderer.setRenderTarget(rt);
+    renderer.setRenderTarget(null);
     renderer.render(ps, pc);
     const px = new Uint8Array(4);
-    gl.readPixels(16, 16, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    renderer.setRenderTarget(null);
+    gl.readPixels(canvas.width / 2, canvas.height / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     out.pixel = [px[0], px[1], px[2], px[3]];
     out.glError = gl.getError();
     out.ok = px[0] > 60 && px[1] < 120 && px[3] === 255;
-    rt.dispose(); pm.geometry.dispose(); pm.material.dispose();
+    pm.geometry.dispose(); pm.material.dispose();
   } catch (e) { out.error = String(e); }
   return out;
 }

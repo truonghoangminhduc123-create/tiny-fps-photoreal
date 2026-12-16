@@ -275,9 +275,11 @@ export class FX {
 
   update(dt, camera) {
     this.time += dt;
-    this.grade.uniforms.uTime.value = this.time;
-    this.damage = Math.max(0, this.damage - dt * 1.8);
-    this.grade.uniforms.uDamage.value = this.damage;
+    if (this.grade) {
+      this.grade.uniforms.uTime.value = this.time;
+      this.damage = Math.max(0, this.damage - dt * 1.8);
+      this.grade.uniforms.uDamage.value = this.damage;
+    }
 
     if (this.bokeh) {
       const u = this.bokeh.uniforms;
