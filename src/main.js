@@ -94,11 +94,15 @@ function probeRenderer(renderer) {
   } catch (e) { out.error = String(e); }
   return out;
 }
+const ED = document.getElementById('errdump');
+ED.style.display = 'block';
+ED.style.color = '#0f0';
 const _qs = new URLSearchParams(location.search);
 const PROBE = probeRenderer(renderer);
 const SAFE = _qs.has('safe') || !PROBE.ok;
 window.__PROBE = PROBE; window.__SAFE = SAFE;
-_dbg('PROBE ' + (PROBE.ok ? 'OK' : 'FAIL') + ' px=' + (PROBE.pixel || []).join(',') + ' glErr=' + PROBE.glError + (SAFE ? ' SAFE-MODE' : ''));
+ED.textContent = 'PROBE '+(PROBE.ok?'OK':'FAIL')+' px='+(PROBE.pixel||[]).join(',')+' glErr='+PROBE.glError+' -> '+(SAFE?'SAFE-MODE (no post, no IBL)':'FULL PIPELINE')+'\n'+window.__ERRORS.join('\n---\n');
+_dbg('PROBE '+(PROBE.ok?'OK':'FAIL')+' px='+(PROBE.pixel||[]).join(',')+' glErr='+PROBE.glError+' -> '+(SAFE?'SAFE-MODE':'FULL'));
 if (SAFE) renderer.shadowMap.enabled = false;
 
 const scene = new THREE.Scene();
