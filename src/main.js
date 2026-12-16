@@ -413,6 +413,7 @@ $('deploy').addEventListener('click', () => {
   menu.classList.add('hidden');
   hud.classList.remove('hidden');
   hud.classList.add('live');
+  $('loading').classList.add('hidden');
   started = true;
   pointerLocked = true;
   canvas.requestPointerLock();
