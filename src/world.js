@@ -19,7 +19,8 @@ const TEX = {
 const HDRI = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/industrial_sunset_02_puresky_1k.hdr';
 
 export class World {
-  constructor(scene, renderer, quality = 3) {
+  constructor(scene, renderer, quality = 3, safe = false) {
+    this.safe = safe;
     this.scene = scene;
     this.renderer = renderer;
     this.quality = quality;
@@ -64,13 +65,24 @@ export class World {
     // HDRI for IBL
     await new Promise((res) => {
       new RGBELoader().load(HDRI, (hdr) => {
-        const pmrem = new THREE.PMREMGenerator(this.renderer);
-        pmrem.compileEquirectangularShader();
-        const env = pmrem.fromEquirectangular(hdr).texture;
-        this.scene.environment = env;
-        this.scene.environmentIntensity = 0.55;
-        this.scene.background = null;
-        pmrem.dispose();
+        if (!this.safe) {
+          try {
+            const pmrem = new THREE.PMREMGenerator(this.renderer);
+            pmrem.compileEquirectangularShader();
+            const env = pmrem.fromEquirectangular(hdr).texture;
+            this.scene.environment = env;
+            this.scene.environmentIntensity = 0.55;
+            this.scene.background = null;
+            pmrem.dispose();
+          } catch (e) {
+            console.warn('PMREM unavailable — falling back to analytic lighting');
+            this.scene.environment = null;
+            this.scene.environmentIntensity = 0;
+          }
+        } else {
+          this.scene.environment = null;
+          this.scene.environmentIntensity = 0;
+        }
         hdr.dispose();
         done++; onProgress(done / total, 'BAKING IMAGE-BASED LIGHTING');
         res();

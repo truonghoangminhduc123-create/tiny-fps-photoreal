@@ -76,7 +76,8 @@ const GradeShader = {
 };
 
 export class FX {
-  constructor(renderer, scene, camera, quality = 3) {
+  constructor(renderer, scene, camera, quality = 3, safe = false) {
+    this.safe = safe;
     this.renderer = renderer;
     this.scene = scene;
     this.camera = camera;
@@ -85,40 +86,52 @@ export class FX {
     this.damage = 0;
     this.focusTarget = 12;
 
-    this.composer = new EffectComposer(renderer);
-    this.renderPass = new RenderPass(scene, camera);
-    this.composer.addPass(this.renderPass);
+    this.ssao = null; this.bokeh = null; this.bloom = null;
+    this.grade = null; this.smaa = null;
+    this.composer = null; this.renderPass = null;
+    if (!safe) {
+      this.composer = new EffectComposer(renderer);
+      this.renderPass = new RenderPass(scene, camera);
+      this.composer.addPass(this.renderPass);
 
-    // SSAO — contact darkening that sells the scale of the space
-    try {
-      this.ssao = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
-      this.ssao.kernelRadius = 0.55;
-      this.ssao.minDistance = 0.0012;
-      this.ssao.maxDistance = 0.14;
-      this.composer.addPass(this.ssao);
-    } catch (e) { this.ssao = null; }
+      // SSAO — contact darkening that sells the scale of the space
+      try {
+        this.ssao = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
+        this.ssao.kernelRadius = 0.55;
+        this.ssao.minDistance = 0.0012;
+        this.ssao.maxDistance = 0.14;
+        this.composer.addPass(this.ssao);
+      } catch (e) { this.ssao = null; }
 
-    // Bokeh depth-of-field — focus pull when aiming
-    try {
-      this.bokeh = new BokehPass(scene, camera, {
-        focus: 12.0, aperture: 0.00075, maxblur: 0.008, width: window.innerWidth, height: window.innerHeight,
-      });
-      this.composer.addPass(this.bokeh);
-    } catch (e) { this.bokeh = null; }
+      // Bokeh depth-of-field — focus pull when aiming
+      try {
+        this.bokeh = new BokehPass(scene, camera, {
+          focus: 12.0, aperture: 0.00075, maxblur: 0.008, width: window.innerWidth, height: window.innerHeight,
+        });
+        this.composer.addPass(this.bokeh);
+      } catch (e) { this.bokeh = null; }
 
-    this.bloom = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight), 0.62, 0.72, 0.82);
-    this.composer.addPass(this.bloom);
+      // Unreal bloom — emissive bleed on lights, muzzle flash, tracers
+      try {
+        this.bloom = new UnrealBloomPass(
+          new THREE.Vector2(window.innerWidth, window.innerHeight), 0.62, 0.72, 0.82);
+        this.composer.addPass(this.bloom);
+      } catch (e) { this.bloom = null; }
 
-    this.grade = new ShaderPass(GradeShader);
-    this.composer.addPass(this.grade);
+      // film grade — contrast / saturation / vignette / grain / scanlines
+      try {
+        this.grade = new ShaderPass(GradeShader);
+        this.composer.addPass(this.grade);
+      } catch (e) { this.grade = null; }
 
-    this.composer.addPass(new OutputPass());
+      try { this.composer.addPass(new OutputPass()); } catch (e) { /* optional */ }
 
-    try {
-      this.smaa = new SMAAPass(window.innerWidth, window.innerHeight);
-      this.composer.addPass(this.smaa);
-    } catch (e) { this.smaa = null; }
+      // SMAA — edge antialiasing after the grade
+      try {
+        this.smaa = new SMAAPass(window.innerWidth, window.innerHeight);
+        this.composer.addPass(this.smaa);
+      } catch (e) { this.smaa = null; }
+    }
 
     // ── dynamic pools ───────────────────────────────────────────
     this.tracers = [];
@@ -150,18 +163,17 @@ export class FX {
     if (this.ssao) this.ssao.enabled = q >= 2;
     if (this.bokeh) this.bokeh.enabled = q >= 3;
     if (this.smaa) this.smaa.enabled = q >= 2;
-    this.bloom.enabled = q >= 1;
-    this.bloom.strength = q >= 3 ? 0.62 : 0.45;
+    if (this.bloom) { this.bloom.enabled = q >= 1; this.bloom.strength = q >= 3 ? 0.62 : 0.45; }
     if (this.grade) {
       this.grade.uniforms.uGrain.value = q >= 2 ? 0.045 : 0.02;
       this.grade.uniforms.uScan.value = q >= 2 ? 0.035 : 0.0;
     }
-    this.renderer.shadowMap.enabled = q >= 1;
+    this.renderer.shadowMap.enabled = this.safe ? false : (q >= 1);
   }
 
   resize(w, h) {
-    this.composer.setSize(w, h);
-    this.grade.uniforms.uResolution.value.set(w, h);
+    if (this.composer) this.composer.setSize(w, h);
+    if (this.grade) this.grade.uniforms.uResolution.value.set(w, h);
     if (this.ssao) this.ssao.setSize(w, h);
     if (this.bokeh) { this.bokeh.renderTargetDepth.setSize(w, h); this.bokeh.uniforms.aspect.value = w / h; }
     if (this.smaa) this.smaa.setSize(w, h);
@@ -346,7 +358,10 @@ export class FX {
     }
   }
 
-  render() { this.composer.render(); }
+  render() {
+    if (this.safe || !this.composer) { this.renderer.render(this.scene, this.camera); return; }
+    this.composer.render();
+  }
 
   static _smokeTex = null;
   static smokeTexture() {

@@ -27,18 +27,16 @@ document.body.appendChild(dbg);
 let _logs = [];
 function _dbg(s){ _logs.push(s); if(_logs.length>24) _logs.shift(); dbg.textContent = _logs.join('\n'); }
 window.__ERRORS = [];
-const errdump = document.createElement('div'); errdump.id='errdump'; errdump.style.cssText='position:fixed;top:40px;left:10px;z-index:99998;background:rgba(10,0,0,.9);color:#f66;font-family:monospace;font-size:10px;padding:8px;max-height:300px;overflow:auto;pointer-events:none;border:1px solid #f66;display:none'; document.body.appendChild(errdump);
-function _dump(){ errdump.textContent = window.__ERRORS.join('\n---\n'); }
 const _fmt = (a) => a.map(x => {
   if (typeof x === 'string') return x;
   if (x && typeof x.stack === 'string') return x.stack;
   try { return JSON.stringify(x); } catch (e) { return String(x); }
 }).join(' ');
 const _origErr = console.error.bind(console); const _origWarn = console.warn.bind(console);
-console.error = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('ERR: '+s); _origErr(...a); _dbg('ERR: '+s); _dump(); };
-console.warn = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('WRN: '+s); _origWarn(...a); _dbg('WRN: '+s); _dump(); };
-window.onerror = (msg,u,l,c,e)=>{ const st=(e&&e.stack)?e.stack:(msg+' @'+(u||'')+':'+(l||'')); window.__ERRORS.push('JSERR: '+st); _dbg('JSERR: '+msg); _dump(); return false; };
-window.onunhandledrejection = (e)=>{ const st=(e.reason&&e.reason.stack)?e.reason.stack:String(e.reason); window.__ERRORS.push('REJ: '+st); _dbg('REJ: '+st); _dump(); };
+console.error = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('ERR: '+s); _origErr(...a); _dbg('ERR: '+s.split('\n')[0]); };
+console.warn = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('WRN: '+s); _origWarn(...a); _dbg('WRN: '+s.split('\n')[0]); };
+window.onerror = (msg,u,l,c,e)=>{ const st=(e&&e.stack)?e.stack:(msg+' @'+(u||'')+':'+(l||'')); window.__ERRORS.push('JSERR: '+st); _dbg('JSERR: '+msg); return false; };
+window.onunhandledrejection = (e)=>{ const st=(e.reason&&e.reason.stack)?e.reason.stack:String(e.reason); window.__ERRORS.push('REJ: '+st); _dbg('REJ: '+st.split('\n')[0]); };
 const hud = document.getElementById('hud');
 const loading = document.getElementById('loading');
 const menu = document.getElementById('menu');
@@ -73,14 +71,47 @@ try {
   _dbg('GL '+window.__GLINFO.renderer);
 } catch (e) { window.__GLINFO = { error: String(e) }; }
 
+// ── capability probe ────────────────────────────────────────────────
+function probeRenderer(renderer) {
+  const out = { ok: false, pixel: null, glError: 0, error: null };
+  try {
+    const gl = renderer.getContext();
+    const ps = new THREE.Scene();
+    const pc = new THREE.PerspectiveCamera(50, 1, 0.1, 10);
+    pc.position.set(0, 0, 2);
+    const pm = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xff2200 }));
+    ps.add(pm);
+    const rt = new THREE.WebGLRenderTarget(32, 32);
+    renderer.setRenderTarget(rt);
+    renderer.render(ps, pc);
+    const px = new Uint8Array(4);
+    gl.readPixels(16, 16, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    renderer.setRenderTarget(null);
+    out.pixel = [px[0], px[1], px[2], px[3]];
+    out.glError = gl.getError();
+    out.ok = px[0] > 60 && px[1] < 120 && px[3] === 255;
+    rt.dispose(); pm.geometry.dispose(); pm.material.dispose();
+  } catch (e) { out.error = String(e); }
+  return out;
+}
+const _qs = new URLSearchParams(location.search);
+const PROBE = probeRenderer(renderer);
+const SAFE = _qs.has('safe') || !PROBE.ok;
+window.__PROBE = PROBE; window.__SAFE = SAFE;
+_dbg('PROBE ' + (PROBE.ok ? 'OK' : 'FAIL') + ' px=' + (PROBE.pixel || []).join(',') + ' glErr=' + PROBE.glError + (SAFE ? ' SAFE-MODE' : ''));
+if (SAFE) renderer.shadowMap.enabled = false;
+
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x05070b, 0.026);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 120);
 scene.add(camera); // the view-model is parented to the camera
 
-const fx = new FX(renderer, scene, camera, quality);
-const world = new World(scene, renderer, quality);
+const fx = new FX(renderer, scene, camera, quality, SAFE);
+const world = new World(scene, renderer, quality, SAFE);
+if (SAFE) {
+  scene.add(new THREE.HemisphereLight(0xa8c4e0, 0x22201c, 1.5));
+}
 const weapon = new Weapon(camera, scene, audio, fx, quality);
 const enemies = new EnemyManager(scene, audio, fx, world);
 
@@ -521,7 +552,8 @@ function animate() {
   weapon.group.position.set(0.42, -0.34, -0.78);
 
   renderer.setClearColor(0x05070b, 1);
-  renderer.render(scene, camera);
+  if (SAFE || window.__gameDirectRender) renderer.render(scene, camera);
+  else fx.render();
 
   requestAnimationFrame(animate);
 }
