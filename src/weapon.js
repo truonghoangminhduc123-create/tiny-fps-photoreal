@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { roundedBox, pipe } from './util.js';
+import { roundedBox, pipe, damp } from './util.js';
 
 /**
  * MK7 Carbine — fully procedural view-model (no external model).
