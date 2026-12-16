@@ -27,16 +27,18 @@ document.body.appendChild(dbg);
 let _logs = [];
 function _dbg(s){ _logs.push(s); if(_logs.length>24) _logs.shift(); dbg.textContent = _logs.join('\n'); }
 window.__ERRORS = [];
+const errdump = document.createElement('div'); errdump.id='errdump'; errdump.style.cssText='position:fixed;top:40px;left:10px;z-index:99998;background:rgba(10,0,0,.9);color:#f66;font-family:monospace;font-size:10px;padding:8px;max-height:300px;overflow:auto;pointer-events:none;border:1px solid #f66;display:none'; document.body.appendChild(errdump);
+function _dump(){ errdump.textContent = window.__ERRORS.join('\n---\n'); }
 const _fmt = (a) => a.map(x => {
   if (typeof x === 'string') return x;
   if (x && typeof x.stack === 'string') return x.stack;
   try { return JSON.stringify(x); } catch (e) { return String(x); }
 }).join(' ');
 const _origErr = console.error.bind(console); const _origWarn = console.warn.bind(console);
-console.error = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('ERR: '+s); _origErr(...a); _dbg('ERR: '+s.split('\n')[0]); };
-console.warn = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('WRN: '+s); _origWarn(...a); _dbg('WRN: '+s.split('\n')[0]); };
-window.onerror = (msg,u,l,c,e)=>{ const st=(e&&e.stack)?e.stack:(msg+' @'+(u||'')+':'+(l||'')); window.__ERRORS.push('JSERR: '+st); _dbg('JSERR: '+msg); return false; };
-window.onunhandledrejection = (e)=>{ const st=(e.reason&&e.reason.stack)?e.reason.stack:String(e.reason); window.__ERRORS.push('REJ: '+st); _dbg('REJ: '+st.split('\n')[0]); };
+console.error = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('ERR: '+s); _origErr(...a); _dbg('ERR: '+s); _dump(); };
+console.warn = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('WRN: '+s); _origWarn(...a); _dbg('WRN: '+s); _dump(); };
+window.onerror = (msg,u,l,c,e)=>{ const st=(e&&e.stack)?e.stack:(msg+' @'+(u||'')+':'+(l||'')); window.__ERRORS.push('JSERR: '+st); _dbg('JSERR: '+msg); _dump(); return false; };
+window.onunhandledrejection = (e)=>{ const st=(e.reason&&e.reason.stack)?e.reason.stack:String(e.reason); window.__ERRORS.push('REJ: '+st); _dbg('REJ: '+st); _dump(); };
 const hud = document.getElementById('hud');
 const loading = document.getElementById('loading');
 const menu = document.getElementById('menu');
