@@ -104,6 +104,7 @@ window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'Escape') { if (started && !missionEnded) togglePause(); }
   if (e.code === 'KeyR') weapon.reload();
+  if (e.code === 'KeyG') { window.__gameDirectRender = !window.__gameDirectRender; toast('DIRECT RENDER ' + window.__gameDirectRender); }
   if (e.code === 'KeyF') { weapon.flashlight.visible = !weapon.flashlight.visible; audio.metalClack(0.7); }
   if (['Digit1','Digit2','Digit3'].includes(e.code)) { quality = +e.code.slice(-1); fx.setQuality(quality); toast(`QUALITY ${quality}`); }
 });
