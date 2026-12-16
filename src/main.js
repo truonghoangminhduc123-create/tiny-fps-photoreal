@@ -92,9 +92,10 @@ function probeRenderer(renderer) {
   } catch (e) { out.error = String(e); }
   return out;
 }
-const ED = document.getElementById('errdump');
+let ED = document.getElementById('errdump');
+if (!ED) { ED = document.createElement('div'); ED.id='errdump'; document.body.appendChild(ED); }
 ED.style.display = 'block';
-ED.style.color = '#0f0';
+ED.style.color = '#0f0'; ED.style.cssText += ';position:fixed;top:40px;left:10px;z-index:99998;background:rgba(10,0,0,.9);font-family:monospace;font-size:10px;padding:8px;max-height:300px;overflow:auto;pointer-events:none;border:1px solid #f66';
 const _qs = new URLSearchParams(location.search);
 const PROBE = probeRenderer(renderer);
 const SAFE = _qs.has('safe') || !PROBE.ok;
