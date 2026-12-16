@@ -23,11 +23,11 @@ export class Input {
       this.locked = document.pointerLockElement === canvas;
       if (this.onLockChange) this.onLockChange(this.locked);
     };
-    addEventListener('keydown', this._kd);
-    addEventListener('keyup', this._ku);
-    addEventListener('mousemove', this._mm);
-    addEventListener('mousedown', this._md);
-    addEventListener('mouseup', this._mu);
+    document.addEventListener('keydown', this._kd);
+    document.addEventListener('keyup', this._ku);
+    document.addEventListener('mousemove', this._mm);
+    document.addEventListener('mousedown', this._md);
+    document.addEventListener('mouseup', this._mu);
     canvas.addEventListener('contextmenu', this._ctx);
     document.addEventListener('pointerlockchange', this._pl);
   }

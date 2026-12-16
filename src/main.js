@@ -26,11 +26,17 @@ dbg.id = 'dbg'; dbg.style.cssText = 'position:fixed;top:10px;left:10px;z-index:9
 document.body.appendChild(dbg);
 let _logs = [];
 function _dbg(s){ _logs.push(s); if(_logs.length>24) _logs.shift(); dbg.textContent = _logs.join('\n'); }
+window.__ERRORS = [];
+const _fmt = (a) => a.map(x => {
+  if (typeof x === 'string') return x;
+  if (x && typeof x.stack === 'string') return x.stack;
+  try { return JSON.stringify(x); } catch (e) { return String(x); }
+}).join(' ');
 const _origErr = console.error.bind(console); const _origWarn = console.warn.bind(console);
-console.error = (...a)=>{ _origErr(...a); _dbg('ERR: '+a.join(' ')); };
-console.warn = (...a)=>{ _origWarn(...a); _dbg('WRN: '+a.join(' ')); };
-window.onerror = (msg,u,l)=>{ _dbg('JSERR: '+msg); return false; };
-window.onunhandledrejection = (e)=>{ _dbg('REJ: '+String(e.reason)); };
+console.error = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('ERR: '+s); _origErr(...a); _dbg('ERR: '+s.split('\n')[0]); };
+console.warn = (...a)=>{ const s=_fmt(a); window.__ERRORS.push('WRN: '+s); _origWarn(...a); _dbg('WRN: '+s.split('\n')[0]); };
+window.onerror = (msg,u,l,c,e)=>{ const st=(e&&e.stack)?e.stack:(msg+' @'+(u||'')+':'+(l||'')); window.__ERRORS.push('JSERR: '+st); _dbg('JSERR: '+msg); return false; };
+window.onunhandledrejection = (e)=>{ const st=(e.reason&&e.reason.stack)?e.reason.stack:String(e.reason); window.__ERRORS.push('REJ: '+st); _dbg('REJ: '+st.split('\n')[0]); };
 const hud = document.getElementById('hud');
 const loading = document.getElementById('loading');
 const menu = document.getElementById('menu');
@@ -46,6 +52,24 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+try {
+  const _gl = renderer.getContext();
+  window.__GLINFO = {
+    vendor: _gl.getParameter(_gl.VENDOR),
+    renderer: _gl.getParameter(_gl.RENDERER),
+    version: _gl.getParameter(_gl.VERSION),
+    glsl: _gl.getParameter(_gl.SHADING_LANGUAGE_VERSION),
+    maxTex: renderer.capabilities.maxTextures,
+    maxAniso: renderer.capabilities.getMaxAnisotropy(),
+    floatLinear: !!_gl.getExtension('OES_texture_float_linear'),
+    colorBufferFloat: !!_gl.getExtension('EXT_color_buffer_float'),
+    colorBufferHalfFloat: !!_gl.getExtension('EXT_color_buffer_half_float'),
+    halfFloatLinear: !!_gl.getExtension('OES_texture_half_float_linear'),
+    debugRendererInfo: (() => { const e=_gl.getExtension('WEBGL_debug_renderer_info'); return e? _gl.getParameter(e.UNMASKED_RENDERER_WEBGL): null; })()
+  };
+  _dbg('GL '+window.__GLINFO.renderer);
+} catch (e) { window.__GLINFO = { error: String(e) }; }
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x05070b, 0.026);
