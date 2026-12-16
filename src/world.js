@@ -143,7 +143,14 @@ export class World {
     wall(11.25, (H + 1.1) / 2, -0.5, 0.5, H + 1.1, 17.5, wallMat);
     wall(-7.6, (H + 1.1) / 2, 8.25, 7.3, H + 1.1, 0.5, wallMat);   // left of doorway
     wall(7.6, (H + 1.1) / 2, 8.25, 7.3, H + 1.1, 0.5, wallMat);    // right of doorway
-    wall(0, (H + 1.1) / 2, -9.25, 22, H + 1.1, 0.5, wallMat);      // vault → bay wall (with hole later)
+    // vault → bay: split into two piers so the 4 m doorway is passable
+    wall(-6.625, (H + 1.1) / 2, -9.25, 9.25, H + 1.1, 0.5, wallMat);
+    wall(6.625, (H + 1.1) / 2, -9.25, 9.25, H + 1.1, 0.5, wallMat);
+    // lintel above the doorway (bay ceiling is lower than the vault ceiling)
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.45, 0.5), wallMat);
+    lintel.position.set(0, 4.575, -9.25); lintel.castShadow = true; lintel.receiveShadow = true;
+    S.add(lintel);
+    this._collider(0, 4.575, -9.25, 4.0, 1.45, 0.5, 0);
 
     // bay walls
     wall(-7.25, (H - 0.35) / 2, -17, 0.5, H - 0.35, 16.5, wallMat);
@@ -432,6 +439,7 @@ export class World {
       const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 2.5, 5.2, 28, 1, true), shaftMat);
       cone.position.set(x, 2.5, z);
       cone.renderOrder = 1;
+      cone.userData.noHit = true;
       this.scene.add(cone);
     }
 

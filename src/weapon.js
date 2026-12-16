@@ -289,10 +289,11 @@ export class Weapon {
         this.reloadTimer = 0;
         this._magDropped = false;
         this._boltPulled = false;
-        this.mag = this.maxAmmo;
-        const refill = Math.min(this.maxAmmo - this.mag, this.reserve);
+        const need = this.maxAmmo - this.mag;
+        const refill = Math.min(need, this.reserve);
         this.mag += refill;
         this.reserve -= refill;
+        this.dry = false;
         state.onAmmoChange();
       }
     }
@@ -326,7 +327,7 @@ export class Weapon {
 
     if (this.mag <= 0) {
       this.dry = true;
-      stateReload(this);
+      if (this.reserve > 0) this.reload();
     }
     return true;
   }

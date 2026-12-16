@@ -142,7 +142,7 @@ export class EnemyManager {
 
       // state transitions
       if (d.hp <= 0 && d.state !== 'DEAD') {
-        d.state = 'DEAD'; d.stateT = 0;
+        d.state = 'DEAD'; d.stateT = 0; d.alive = false;
         d.mesh.traverse((o) => { if (o.material) o.material.emissiveIntensity = 0; });
         const shellGeoP = d.shell.geometry;
         d.mesh.rotation.x += Math.PI / 4;
@@ -298,11 +298,12 @@ export class EnemyManager {
     if (!drone.alive) return;
     drone.hp -= dmg;
     drone.damageTimer = 0.18;
+    if (drone._baseColor === undefined) drone._baseColor = drone.shell.material.color.getHex();
     drone.shell.material.color.setHex(drone.heavy ? 0x2a1a18 : 0x331a18);
-    setTimeout(() => { drone.shell.material.color.setHex(drone.materialFor(drone.heavy).color.getHex()); }, 150);
+    setTimeout(() => { drone.shell.material.color.setHex(drone._baseColor); }, 150);
     if (drone.hp <= 0) {
       drone.hp = 0;
-      drone.state = 'DEAD'; drone.stateT = 0;
+      drone.state = 'DEAD'; drone.stateT = 0; drone.alive = false;
       this.fx.explosion();
       this.audio.explosion();
       // burst debris
@@ -314,7 +315,6 @@ export class EnemyManager {
       return true; // dead
     }
     drone.state = 'STAGGER'; drone.stateT = 0;
-    this.audio.hitmarker(false);
     return false;
   }
 

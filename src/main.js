@@ -40,6 +40,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x05070b, 0.026);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 120);
+scene.add(camera); // the view-model is parented to the camera
 
 const fx = new FX(renderer, scene, camera, quality);
 const world = new World(scene, renderer, quality);
@@ -50,6 +51,7 @@ let pointerLocked = false;
 let paused = false;
 let started = false;
 let missionEnded = false;
+let built = false;
 
 const move = { forward: 0, right: 0 };
 const keys = {};
@@ -66,6 +68,7 @@ let waveActive = false;
 let waveTimer = 0;
 let spawnIndex = 0;
 let kills = 0;
+let waveKills = 0;
 let extraction = false;
 let extractionTimer = 0;
 
@@ -75,7 +78,22 @@ let loadStage = 'BOOTING RENDER PIPELINE';
 
 function $ (id) { return document.getElementById(id); }
 
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2400); }
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function killfeed(text) {
+  const kf = $('killfeed');
+  const d = document.createElement('div');
+  d.className = 'kf';
+  d.textContent = text;
+  kf.appendChild(d);
+  setTimeout(() => d.remove(), 3400);
+}
 
 // ── audio on first gesture ────────────────────────────────────────────
 function bootAudio() { audio.init(); audio.resume(); document.removeEventListener('pointerdown', bootAudio); }
@@ -242,7 +260,11 @@ function fireWeapon() {
     const dead = enemies.damage(hit.entity, head ? 48 : 24, hit.pos, dir);
     audio.hitmarker(head);
     flashHitmarker(head);
-    if (dead) { kills++; updateWaveHUD(); toast(headshot ? 'HEADSHOT' : 'ELIMINATED'); }
+    if (dead) {
+      kills++; waveKills++; updateWaveHUD();
+      toast(headshot ? 'HEADSHOT' : 'ELIMINATED');
+      killfeed(headshot ? 'HEADSHOT \u2014 HOSTILE DRONE NEUTRALISED' : 'HOSTILE DRONE NEUTRALISED');
+    }
     if (hit.headshot) fx.spawnImpact(hit.pos, hit.normal, 'metal');
     else fx.spawnImpact(hit.pos, hit.normal, 'concrete');
   } else if (hit.pos) {
@@ -285,8 +307,9 @@ function traceShot(from, dir, maxDist) {
     return { entity: h.entity, pos: h.pos, headshot, normal: dir.clone().negate() };
   }
   // world
-  const worldHits = raycaster.intersectObjects(scene.children, true);
-  const wall = worldHits.find((o) => o.object !== weapon.group && o.object !== camera && !o.object.isLight && o.object.parent !== weapon.group);
+  const targets = world.hitObjects && world.hitObjects.length ? world.hitObjects : scene.children;
+  const worldHits = raycaster.intersectObjects(targets, false);
+  const wall = worldHits.find((o) => o.object && o.object.isMesh && !o.object.userData.noHit);
   if (wall) return { pos: wall.point, normal: wall.face ? wall.face.normal : wall.normal, material: wall.object.material ? wall.object.material.userData.mat : 'concrete' };
   return { pos: from.clone().addScaledVector(dir, maxDist), normal: dir.clone().negate() };
 }
@@ -300,7 +323,7 @@ function spawnShellEject() {
 
 // ── waves ─────────────────────────────────────────────────────────────
 function startWave(n) {
-  wave = n; waveActive = true; spawnIndex = 0;
+  wave = n; waveActive = true; spawnIndex = 0; waveKills = 0;
   $('wave-label').textContent = `WAVE ${n}`;
   const counts = { 1: 4, 2: 4 };
   const total = counts[n] || 4;
@@ -324,7 +347,7 @@ function startWave(n) {
 function updateWaveHUD() {
   const alive = enemies.enemies.filter((e) => e.alive).length;
   const total = window._waveTotal || 0;
-  $('hostiles-left').textContent = Math.max(0, total - kills);
+  $('hostiles-left').textContent = Math.max(0, total - waveKills);
 }
 
 function checkWaveState() {
@@ -357,7 +380,7 @@ function playerTakeDamage(dmg, dir) {
   $('hp-bar').style.width = `${state.hp}%`;
   $('armor-num').textContent = state.armor;
   $('armor-bar').style.width = `${state.armor}%`;
-  $('dmg-vignette').classList.add('active'); setTimeout(() => $('dmg-vignette').classList.remove('active'), 400);
+  $('dmg-vignette').classList.add('hit'); setTimeout(() => $('dmg-vignette').classList.remove('hit'), 400);
   if (state.hp <= 0) endMission(false);
 }
 
@@ -388,11 +411,19 @@ $('deploy').addEventListener('click', () => {
   bootAudio();
   menu.classList.add('hidden');
   hud.classList.remove('hidden');
+  hud.classList.add('live');
   started = true;
   pointerLocked = true;
   canvas.requestPointerLock();
+  if (built) return;
+  built = true;
   world.build();
   enemies.init();
+  // raycast whitelist: world surfaces only (excludes the view-model + light shafts)
+  const excluded = new Set();
+  weapon.group.traverse((o) => excluded.add(o));
+  world.hitObjects = [];
+  scene.traverse((o) => { if (o.isMesh && !excluded.has(o) && !o.userData.noHit) world.hitObjects.push(o); });
   startWave(1);
   lastTime = performance.now() * 0.001;
   animate();
@@ -421,6 +452,7 @@ function animate() {
     footsteps(dt);
     enemies.update(dt, { position: camera.position, velocity: playerVel }, (dmg) => playerTakeDamage(dmg));
     checkWaveState();
+    updateHUD();
 
     // extraction reach check
     if (extraction) {
